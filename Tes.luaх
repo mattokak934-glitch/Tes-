@@ -1,0 +1,126 @@
+-- Mage Animation Package с draggable кнопкой
+local player = game.Players.LocalPlayer
+local uis = game:GetService("UserInputService")
+
+local gui = Instance.new("ScreenGui")
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 180, 0, 60)
+frame.Position = UDim2.new(0, 20, 0.4, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.BorderSizePixel = 0
+frame.Parent = gui
+
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(1, -20, 1, -20)
+button.Position = UDim2.new(0, 10, 0, 10)
+button.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+button.Text = "Mage Animations: OFF"
+button.TextColor3 = Color3.fromRGB(0, 0, 0)
+button.Font = Enum.Font.SourceSansBold
+button.TextSize = 16
+button.Parent = frame
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = button
+
+-- Делаем кнопку перетаскиваемой
+local dragging = false
+local dragInput
+local dragStart
+local startPos
+
+local function updateInput(input)
+    local delta = input.Position - dragStart
+    frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+button.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+button.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+uis.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        updateInput(input)
+    end
+end)
+
+-- === Логика Mage Animation Package ===
+local enabled = false
+local connections = {}
+
+local function applyMageAnimations(char)
+    local humanoid = char:WaitForChild("Humanoid")
+    local animate = char:WaitForChild("Animate")
+    
+    -- Применяем анимации мага
+    animate.idle.Animation1.AnimationId = "rbxassetid://707742142"
+    animate.idle.Animation2.AnimationId = "rbxassetid://707855907"
+    animate.walk.WalkAnim.AnimationId = "rbxassetid://707897309"
+    animate.run.RunAnim.AnimationId = "rbxassetid://707861613"
+    animate.jump.JumpAnim.AnimationId = "rbxassetid://707853694"
+    animate.fall.FallAnim.AnimationId = "rbxassetid://707829716"
+    animate.swim.Swim.AnimationId = "rbxassetid://707876443"
+    animate.swimidle.SwimIdle.AnimationId = "rbxassetid://707894699"
+    animate.climb.ClimbAnim.AnimationId = "rbxassetid://707826056"
+    
+    -- Перезапускаем анимации
+    for _, track in pairs(humanoid:GetPlayingAnimationTracks()) do
+        track:Stop()
+    end
+end
+
+local function toggleMage()
+    enabled = not enabled
+    
+    if enabled then
+        button.Text = "Mage Animations: ON"
+        button.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+        
+        local char = player.Character
+        if char then
+            applyMageAnimations(char)
+        end
+        
+        -- При респавне
+        table.insert(connections, player.CharacterAdded:Connect(function(newChar)
+            wait(0.5)
+            if enabled then
+                applyMageAnimations(newChar)
+            end
+        end))
+    else
+        button.Text = "Mage Animations: OFF"
+        button.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+        
+        -- Отключаем соединения
+        for _, conn in pairs(connections) do
+            conn:Disconnect()
+        end
+        connections = {}
+    end
+end
+
+button.MouseButton1Click:Connect(toggleMage)
+
+print("🧙‍♂️ Скрипт Mage Animation Package с кнопкой загружен!")
+print("Перетаскивай зелёную кнопку мышкой")
